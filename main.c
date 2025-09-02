@@ -10,6 +10,19 @@
 //scaling score slice
 //dont add inv parent move
 
+//CHECK IF THE STATE IS IN THE FRONTIER BEFORE QUEUEING IT!
+//check if frontier contains node with higher cost, if it does, replace it (how ?)
+// make it bidirectional (iterative deepening for backwards dir?)
+//heuristic(goal) == 0
+//a* : f(x) = cost(x) + est_cost_to_goal(x) ??? edge_cost / # edges + corner_cost / # corners ?
+    //but this is bad
+//consistent : h(x) <= h(next(x)) + cost(next(x))
+
+
+// change heuristic for npuzzle to cost + md ?
+//make sure nodes in frontier are unique
+// NO NEGATIVE VALUES
+
 //lib ringbuffer
 
 int main()

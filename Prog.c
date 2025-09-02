@@ -255,7 +255,6 @@ void Prog_input(Prog * prog)
     else if (prog->input.inputs[BTN_SHIFT] && (prog->cmdq.lock || Cmdq_empty(& prog->cmdq)))
     {
         Cmdq_reset(& prog->cmdq);
-        printf("calling suffle\n");
         _get_shuffle(prog, 20);
     }
 }
@@ -290,7 +289,7 @@ void Prog_update(Prog * prog)
         Cube_reset_clr(& prog->cube);
         Repr_init(& prog->repr, CUBE_CLR_STR);
     }
-    else if (prog->input.inputs[BTN_S] && ! Cube_in_animation(& prog->cube) && Cmdq_empty(& prog->cmdq))
+    else if (prog->input.inputs[BTN_S] && ! Cube_in_animation(& prog->cube))
     {
         Cmdq_reset(& prog->cmdq);
 
