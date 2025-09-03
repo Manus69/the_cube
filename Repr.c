@@ -14,7 +14,7 @@ typedef enum
 
 int Repr_cmp(Repr const * lhs, Repr const * rhs)
 {
-    return strncmp(lhs->buff, rhs->buff, REPR_LEN);
+    return strncmp((char *) lhs->buff, (char *) rhs->buff, REPR_LEN);
 }
 
 int Repr_cmpf(void const * lhs, void const * rhs)
@@ -621,11 +621,6 @@ int Repr_score_misplaced(Repr const * repr)
 static bool _is_2bar(Repr const * repr, CLR clr, int idx0, int idx1)
 {
     return Repr_getv(repr, clr, idx0) == Repr_getv(repr, clr, idx1);
-}
-
-static bool _is_3bar(Repr const * repr, CLR clr, int idx0, int idx1, int idx2)
-{
-    return _is_2bar(repr, clr, idx0, idx1) && _is_2bar(repr, clr, idx1, idx2);
 }
 
 typedef struct

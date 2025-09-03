@@ -30,7 +30,7 @@ $cmpf_gen(i32)
 
 static i32 _idxof(Solver const * solver, Repr const * repr)
 {
-    return Ass_idxof(& solver, repr, Repr_hashf, Repr_cmpf);
+    return Ass_idxof(& solver->idx_map, repr, Repr_hashf, Repr_cmpf);
 }
 
 static i32 _parent(Solver const * solver, i32 idx)
@@ -58,11 +58,6 @@ static Cmd _cmd(Solver const * solver, i32 idx)
     return $drf(Cmd) Vec_get(& solver->cmds, idx);
 }
 
-static bool _in_front(Solver const * solver, i32 idx)
-{
-    return Prq_contains(& solver->front, & idx, _hashf, i32_cmpf);
-}
-
 static i32 _hrst_compute(i32 eval, i32 depth)
 {
     return eval + depth;
@@ -83,7 +78,7 @@ static i32 _add_with_params(Solver * solver, Repr const * repr, i32 parent, i32 
     if (! Vec_push(& solver->parents, & parent))            return NO_IDX;
     if (! Vec_push(& solver->reprs, repr))                  return NO_IDX;
     
-    if (Ass_ins(& solver->idx_map, repr, & idx, _hashf, i32_cmpf) == NO_IDX) return NO_IDX;
+    if (Ass_ins(& solver->idx_map, repr, & idx, _hashf) == NO_IDX) return NO_IDX;
     if (! Prq_set(& solver->front, & idx, hrst, _hashf, i32_cmpf)) return NO_IDX;
 
     return idx;
@@ -102,7 +97,7 @@ static i32 _add(Solver * solver, Repr const * repr, i32 parent, Cmd cmd, int (* 
 
 static bool _init_front(Solver * solver, Repr const * repr, int (* f)(Repr const *))
 {
-    return _add_with_params(solver, repr, NO_IDX, 0, f(repr), (Cmd) {NO_IDX, NO_IDX});
+    return _add_with_params(solver, repr, NO_IDX, 0, f(repr), (Cmd) {NO_IDX, NO_IDX}) >= 0;
 }
 
 static i32 _update(Solver * solver, i32 idx, i32 parent, Cmd cmd)
@@ -185,9 +180,7 @@ static int _backtrack(Solver const * solver, Deq * cmd_queue, i32 idx)
     while (idx)
     {
         cmd = _cmd(solver, idx);
-        cmd.dir *= -1;
-
-        if (! Deq_pushr(cmd_queue, & cmd)) return NO_IDX;
+        if (! Deq_pushl(cmd_queue, & cmd)) return NO_IDX;
 
         idx = _parent(solver, idx);
         len ++;
@@ -230,7 +223,7 @@ int Solver_solve(Solver * solver, Repr const * repr, Deq * cmd_queue, int (* f)(
     _reset(solver);
     Deq_pop_all(cmd_queue);
 
-    if (_init_front(solver, repr, f) == NO_IDX) return NO_IDX;
+    if (! _init_front(solver, repr, f)) return NO_IDX;
 
     return _solve(solver, cmd_queue, f);
 }

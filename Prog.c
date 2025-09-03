@@ -47,10 +47,10 @@ static bool Cmdq_init(Cmdq * cmdq)
     return Deq_new(& cmdq->deq, sizeof(Cmd));
 }
 
-static void Cmdq_lock(Cmdq * cmdq)
-{
-    cmdq->lock = true;
-}
+// static void Cmdq_lock(Cmdq * cmdq)
+// {
+//     cmdq->lock = true;
+// }
 
 static void Cmdq_unlock(Cmdq * cmdq)
 {
@@ -72,15 +72,15 @@ static bool Cmdq_poppable(Cmdq const * cmdq)
     return ! cmdq->lock && ! Cmdq_empty(cmdq);
 }
 
-static void Cmdq_vel_inc(Cmdq * cmdq, int dv)
-{
-    int v;
+// static void Cmdq_vel_inc(Cmdq * cmdq, int dv)
+// {
+//     int v;
 
-    v = cmdq->vel + dv;
-    if (v < 1) return ;
+//     v = cmdq->vel + dv;
+//     if (v < 1) return ;
 
-    cmdq->vel = v;
-}
+//     cmdq->vel = v;
+// }
 
 static bool Cmdq_push(Cmdq * cmdq, Cmd const * cmd)
 {
