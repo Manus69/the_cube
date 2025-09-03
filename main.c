@@ -1,5 +1,5 @@
 #define _SFLIB_IMPL
-#include "../_sflib/_sflib_cont.h"
+#include "../_sflib/_sflib.h"
 #include "Prog.h"
 
 //icon
@@ -22,6 +22,9 @@
 // change heuristic for npuzzle to cost + md ?
 //make sure nodes in frontier are unique
 // NO NEGATIVE VALUES
+// n misplaced pieces as metric ???
+// OPTIMISTIC HEURISTIC ?
+// table for special cases ?
 
 //lib ringbuffer
 

@@ -252,7 +252,7 @@ void Prog_input(Prog * prog)
     { 
         Cmdq_push(& prog->cmdq, & cmd); 
     }
-    else if (prog->input.inputs[BTN_SHIFT] && (prog->cmdq.lock || Cmdq_empty(& prog->cmdq)))
+    else if (prog->input.inputs[BTN_TAB] && (prog->cmdq.lock || Cmdq_empty(& prog->cmdq)))
     {
         Cmdq_reset(& prog->cmdq);
         _get_shuffle(prog, 20);
@@ -272,7 +272,7 @@ void Prog_update(Prog * prog)
 
         //
         // printf("CMD :      (%d %d)\n", cmd.clr, cmd.dir);
-        // printf("rod score :   %d\n", Repr_score_rod(& prog->repr));
+        printf("rod score :   %d\n", Repr_score_rod(& prog->repr));
         // printf("bar score : %d\n", Repr_score_bars(& prog->repr));
         // printf("reg score : %d\n", Repr_score_cont_reg(& prog->repr));
         // $nl;
@@ -293,11 +293,11 @@ void Prog_update(Prog * prog)
     {
         Cmdq_reset(& prog->cmdq);
 
-        // Solver_solve(& prog->solver, & prog->repr, & prog->cmd_queue, Repr_score_rod);
-        Solver_solve(& prog->solver, & prog->repr, & prog->cmdq.deq, Repr_score_bars);
+        Solver_solve(& prog->solver, & prog->repr, & prog->cmdq.deq, Repr_score_rod);
+        // Solver_solve(& prog->solver, & prog->repr, & prog->cmdq.deq, Repr_score_bars);
         // Solver_solve(& prog->solver, & prog->repr, & prog->cmd_queue, Repr_score_cont_reg);
 
-        printf("sln len : %d\n", Deq_len(& prog->cmdq.deq));
+        printf("sln len : %ld\n", Deq_len(& prog->cmdq.deq));
     }
     else if (prog->input.inputs[BTN_T] && ! Cube_in_animation(& prog->cube) && Cmdq_empty(& prog->cmdq))
     {

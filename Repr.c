@@ -12,6 +12,16 @@ typedef enum
     DIR_$,
 }   DIR;
 
+int Repr_cmp(Repr const * lhs, Repr const * rhs)
+{
+    return strncmp(lhs->buff, rhs->buff, REPR_LEN);
+}
+
+int Repr_cmpf(void const * lhs, void const * rhs)
+{
+    return Repr_cmp(lhs, rhs);
+}
+
 static int _neighbour_idx(CLR clr, int idx, CLR side)
 {
     static const int _neighbours[CLR_$][CLR_$][DIM * DIM] =

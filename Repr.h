@@ -10,6 +10,8 @@ typedef struct
     byte    buff[REPR_LEN];
 }   Repr;
 
+int     Repr_cmp(Repr const * lhs, Repr const * rhs);
+int     Repr_cmpf(void const * lhs, void const * rhs);
 int     Repr_score(Repr const * repr);
 int     Repr_score_dist(Repr const * repr, byte const * rhs);
 int     Repr_score_rod(Repr const * repr);
