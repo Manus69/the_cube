@@ -1,9 +1,9 @@
 #include "Solver.h"
 #include <string.h>
 
-#define LIMIT   (1 << 20)
-#define DEPTH   1000
-#define OK      (-2)
+#define LIMIT       (1 << 20)
+#define DEPTH_MAX   1000
+#define OK          (-2)
 
 static bool _Repr_solved(Repr const * repr)
 {
@@ -68,32 +68,44 @@ static i32 _hrst_compute(i32 eval, i32 depth)
     return eval + depth;
 }
 
-static i32 _add(Solver * solver, Repr const * repr, i32 parent, Cmd cmd, int (* f)(Repr const *))
+static i32 _add_with_params(Solver * solver, Repr const * repr, i32 parent, i32 depth, i32 eval, Cmd cmd)
 {
-    i32 eval;
-    i32 depth;
-    i32 hrst;
     i32 idx;
+    i32 hrst;
 
     idx = Vec_len(& solver->reprs);
-    eval = f(repr);
-    depth = _depth(solver, parent) + 1;
     hrst = _hrst_compute(eval, depth);
 
-    if (! ( Vec_push(& solver->reprs, repr) &&
-            Vec_push(& solver->parents, & parent) &&
-            Vec_push(& solver->depths, & depth) &&
-            Vec_push(& solver->cmds, & cmd) &&
-            Vec_push(& solver->evals, & eval) &&
-            Vec_push(& solver->expanded, & (bool) {false}))) return NO_IDX;
-
-    if (Ass_ins(& solver->idx_map, repr, idx, Repr_hashf, Repr_cmpf) == NO_IDX) return NO_IDX;
+    if (! Vec_push(& solver->cmds, & cmd))                  return NO_IDX;
+    if (! Vec_push(& solver->depths, & depth))              return NO_IDX;
+    if (! Vec_push(& solver->evals, & eval))                return NO_IDX;
+    if (! Vec_push(& solver->expanded, & (bool) {false}))   return NO_IDX;
+    if (! Vec_push(& solver->parents, & parent))            return NO_IDX;
+    if (! Vec_push(& solver->reprs, repr))                  return NO_IDX;
+    
+    if (Ass_ins(& solver->idx_map, repr, & idx, _hashf, i32_cmpf) == NO_IDX) return NO_IDX;
     if (! Prq_set(& solver->front, & idx, hrst, _hashf, i32_cmpf)) return NO_IDX;
 
     return idx;
 }
 
-static bool _update(Solver * solver, i32 idx, i32 parent, Cmd cmd)
+static i32 _add(Solver * solver, Repr const * repr, i32 parent, Cmd cmd, int (* f)(Repr const *))
+{
+    i32 eval;
+    i32 depth;
+
+    eval = f(repr);
+    depth = _depth(solver, parent) + 1;
+
+    return _add_with_params(solver, repr, parent, depth, eval, cmd);
+}
+
+static bool _init_front(Solver * solver, Repr const * repr, int (* f)(Repr const *))
+{
+    return _add_with_params(solver, repr, NO_IDX, 0, f(repr), (Cmd) {NO_IDX, NO_IDX});
+}
+
+static i32 _update(Solver * solver, i32 idx, i32 parent, Cmd cmd)
 {
     i32 hrst;
     i32 eval;
@@ -103,16 +115,17 @@ static bool _update(Solver * solver, i32 idx, i32 parent, Cmd cmd)
     depth = _depth(solver, parent) + 1;
     hrst = _hrst_compute(eval, depth);
 
+    if (depth >= DEPTH_MAX) return NO_IDX;
     if (Prq_update_if_lower(& solver->front, & idx, hrst, _hashf, i32_cmpf))
     {
         Vec_set(& solver->cmds, idx, & cmd);
         Vec_set(& solver->depths, idx, & depth);
         Vec_set(& solver->parents, idx, & parent);
 
-        return true;
+        return idx;
     }
 
-    return false;
+    return OK;
 }
 
 static i32 _process_repr(Solver * solver, Repr const * repr, i32 parent, Cmd cmd, int (* f)(Repr const *))
@@ -127,8 +140,10 @@ static i32 _process_repr(Solver * solver, Repr const * repr, i32 parent, Cmd cmd
     {
         return idx;
     }
-
-    _update(solver, idx, parent, cmd);
+    if (_update(solver, idx, parent, cmd) == NO_IDX)
+    {
+        return NO_IDX;
+    }
 
     return idx;
 }
@@ -200,40 +215,52 @@ static int _solve(Solver * solver, Deq * cmd_queue, int (* f)(Repr const *))
 
 static void _reset(Solver * solver)
 {
-
+    Vec_pop_all(& solver->cmds);
+    Vec_pop_all(& solver->depths);
+    Vec_pop_all(& solver->evals);
+    Vec_pop_all(& solver->expanded);
+    Vec_pop_all(& solver->parents);
+    Vec_pop_all(& solver->reprs);
+    Ass_purge(& solver->idx_map);
+    Prq_purge(& solver->front);
 }
-
-/*
-    ---
-    heuristic : node depth + repr eval ???
-    ---
-    add intital state to front
-    ---
-    pop front
-        if solved -> backtrack (!)
-        else generate neighbour states
-        for each ns:
-            check if already expanded -> no op
-            if new (not expanded, not in front) -> add to front
-            if in front:
-                if h(current) < h(front):
-                    update front node: set h, parent, depth, cmd
-                    restore heap
-*/
 
 int Solver_solve(Solver * solver, Repr const * repr, Deq * cmd_queue, int (* f)(Repr const *))
 {
+    _reset(solver);
+    Deq_pop_all(cmd_queue);
 
+    if (_init_front(solver, repr, f) == NO_IDX) return NO_IDX;
+
+    return _solve(solver, cmd_queue, f);
 }
 
 #define _DC (1 << 18)
 bool Solver_new(Solver * solver)
 {
+    if (! Vec_new_capacity(& solver->cmds, _DC, sizeof(Cmd)))                   return false;
+    if (! Vec_new_capacity(& solver->depths, _DC, sizeof(i32)))                 return false;
+    if (! Vec_new_capacity(& solver->evals, _DC, sizeof(i32)))                  return false;
+    if (! Vec_new_capacity(& solver->expanded, _DC, sizeof(bool)))              return false;
+    if (! Vec_new_capacity(& solver->parents, _DC, sizeof(i32)))                return false;
+    if (! Vec_new_capacity(& solver->reprs, _DC, sizeof(Repr)))                 return false;
+    if (! Ass_new_capacity(& solver->idx_map, _DC, sizeof(Repr), sizeof(i32)))  return false;
+    if (! Prq_new_capacity(& solver->front, _DC, sizeof(i32)))                  return false;
+
     return true;
 }
 
 void Solver_del(Solver * solver)
 {
+    Vec_del(& solver->cmds);
+    Vec_del(& solver->depths);
+    Vec_del(& solver->evals);
+    Vec_del(& solver->expanded);
+    Vec_del(& solver->parents);
+    Vec_del(& solver->reprs);
+    Ass_del(& solver->idx_map);
+    Prq_del(& solver->front);
 
+    * solver = (Solver) {};
 }
 
